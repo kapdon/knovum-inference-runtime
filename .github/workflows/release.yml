@@ -58,6 +58,9 @@ jobs:
         run: |
           cmake --version
           test "$(cmake --version | head -n1)" = "cmake version 4.3.4"
+      - name: Install Linux ELF verification tools
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends --yes binutils
       - name: Build, relocate, sign, and verify inference runtime
         shell: bash
         env:
@@ -106,6 +109,8 @@ jobs:
         run: |
           cmake --version
           test "$(cmake --version | head -n1)" = "cmake version 4.3.4"
+      - name: Install Linux ELF verification tools
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends --yes binutils
       - name: Build and verify Linux x64 inference runtime
         shell: bash
         run: |

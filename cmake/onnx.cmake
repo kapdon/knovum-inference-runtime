@@ -67,6 +67,8 @@ elseif(APPLE)
   set(sherpa_flags)
 else()
   file(COPY_FILE "${CMAKE_INSTALL_PREFIX}/${onnx_name}" "${CMAKE_BINARY_DIR}/ort-lib/libonnxruntime.so")
-  file(COPY_FILE "${CMAKE_INSTALL_PREFIX}/${onnx_name}" "${CMAKE_INSTALL_PREFIX}/libonnxruntime.so.1")
+  # sherpa-onnx records the ONNX SONAME, so keep its loader name as a hard link to the
+  # canonical supplier file instead of storing a second 21 MB copy in the release.
+  file(CREATE_LINK "${CMAKE_INSTALL_PREFIX}/${onnx_name}" "${CMAKE_INSTALL_PREFIX}/libonnxruntime.so.1" HARD)
   set(sherpa_flags)
 endif()
