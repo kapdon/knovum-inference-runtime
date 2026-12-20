@@ -91,7 +91,7 @@ jobs:
   linux-pull-request:
     name: Verify Linux x64 runtime
     if: github.event_name == 'pull_request'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
