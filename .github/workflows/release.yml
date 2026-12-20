@@ -4,14 +4,25 @@ on:
   push:
     tags:
       - "v*"
+  pull_request:
   workflow_dispatch:
+    inputs:
+      version:
+        description: Release tag to build or repair, for example v0.0.2
+        required: true
+        default: v0.0.2
+        type: string
 
 permissions:
   contents: read
 
+env:
+  RELEASE_TAG: ${{ inputs.version || github.ref_name }}
+
 jobs:
   build:
     name: Build ${{ matrix.platform }}
+    if: github.event_name != 'pull_request' || matrix.platform == 'linux-x64'
     runs-on: ${{ matrix.os }}
     timeout-minutes: 120
     strategy:
@@ -57,19 +68,19 @@ jobs:
         if: runner.os == 'macOS'
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           tar -czf "dist/knovum-inference-runtime-v${version}-${{ matrix.platform }}.tar.gz" -C "dist/${{ matrix.platform }}" .
       - name: Package Windows archive
         if: runner.os == 'Windows'
         shell: pwsh
         run: |
-          $version = $env:GITHUB_REF_NAME -replace '^v', ''
+          $version = $env:RELEASE_TAG -replace '^v', ''
           Compress-Archive -Path "dist/${{ matrix.platform }}/*" -DestinationPath "dist/knovum-inference-runtime-v${version}-${{ matrix.platform }}.zip" -Force
       - name: Package Linux archive
         if: runner.os == 'Linux'
         shell: bash
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          version="${RELEASE_TAG#v}"
           tar -czf "dist/knovum-inference-runtime-v${version}-${{ matrix.platform }}.tar.gz" -C "dist/${{ matrix.platform }}" .
       - uses: actions/upload-artifact@v4
         with:
@@ -80,7 +91,7 @@ jobs:
   publish:
     name: Publish GitHub Release
     needs: build
-    if: startsWith(github.ref, 'refs/tags/v')
+    if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -100,7 +111,13 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "${GITHUB_REF_NAME}" release-assets/* \
-            --repo "${GITHUB_REPOSITORY}" \
-            --title "Knovum Inference Runtime ${GITHUB_REF_NAME}" \
-            --generate-notes
+          if gh release view "${RELEASE_TAG}" --repo "${GITHUB_REPOSITORY}" >/dev/null 2>&1; then
+            gh release upload "${RELEASE_TAG}" release-assets/* \
+              --repo "${GITHUB_REPOSITORY}" \
+              --clobber
+          else
+            gh release create "${RELEASE_TAG}" release-assets/* \
+              --repo "${GITHUB_REPOSITORY}" \
+              --title "Knovum Inference Runtime ${RELEASE_TAG}" \
+              --generate-notes
+          fi
