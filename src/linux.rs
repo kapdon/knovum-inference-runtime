@@ -14,12 +14,11 @@ pub fn verify(root: &Path, files: &[String]) -> io::Result<()> {
             )));
         }
         let dynamic = String::from_utf8_lossy(&readelf.stdout);
-        if dynamic
-            .lines()
-            .any(|line| line.contains("RUNPATH") && !line.contains("$ORIGIN"))
-        {
+        if dynamic.lines().any(|line| {
+            (line.contains("RUNPATH") || line.contains("RPATH")) && !line.contains("$ORIGIN")
+        }) {
             return Err(io::Error::other(format!(
-                "packaged ELF has a non-relative RUNPATH: {relative}"
+                "packaged ELF has a non-relative RUNPATH or RPATH: {relative}"
             )));
         }
         let ldd = Command::new("ldd").arg(&path).output()?;

@@ -53,6 +53,7 @@ fn main() {
         layout::inventory(&root).expect("Compiled install must contain bounded regular files");
     layout::require_libraries(&files, &target)
         .expect("Compiled supplier inventory must be complete");
+    #[cfg(target_os = "linux")]
     if target.contains("linux") {
         linux::verify(&root, &files).expect("Compiled Linux ELF dependencies must be resolvable");
     }
